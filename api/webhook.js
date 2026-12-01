@@ -63,7 +63,7 @@ module.exports.default = async function handler(req, res) {
       ? {
           from:    'Clara Luna <loops@claraluna.online>',
           subject: 'Tu Piano & Keys Loop Pack está listo 🎹✨',
-          html:    buildLoopsEmailHTML(customerName),
+          html:    buildLoopsEmailHTML(session.customer_details?.name),
         }
       : {
           from:    'Clara Luna Piano Academy <cursos@claraluna.online>',
@@ -231,8 +231,10 @@ function buildEmailHTML(name) {
 // El link del ZIP vive en Vercel como LOOPS_DRIVE_URL (se cambia sin tocar código)
 // ─────────────────────────────────────────────
 function buildLoopsEmailHTML(name) {
-  const firstName = (name || '').split(' ')[0] || 'productor';
-  const zipUrl = process.env.LOOPS_DRIVE_URL || 'https://drive.google.com/';
+  const firstName = (name || '').trim().split(' ')[0];
+  const greeting  = firstName ? `¡Hola, ${firstName}!` : '¡Hola!';
+  const zipUrl = process.env.LOOPS_DRIVE_URL ||
+    'https://drive.google.com/file/d/1JUYF6Iey5NqM1xwbjlY6qLTTlTDeu9pO/view?usp=sharing';
   return `
 <!DOCTYPE html>
 <html lang="es">
@@ -256,7 +258,7 @@ function buildLoopsEmailHTML(name) {
         <tr>
           <td style="padding:44px 40px;">
             <h2 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#1A0B2E;font-family:Arial,sans-serif;line-height:1.3;">
-              ¡Hola, ${firstName}! Tus loops ya están aquí.
+              ${greeting} Tus loops ya están aquí.
             </h2>
             <p style="margin:0 0 28px;font-size:15px;line-height:1.7;color:#4A3F55;font-family:Arial,sans-serif;">
               Gracias por tu compra. Descarga el ZIP con los 40 loops en WAV (piano acústico, electric piano, pads y keys) y arrástralos directo a tu DAW.
