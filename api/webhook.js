@@ -52,16 +52,33 @@ module.exports.default = async function handler(req, res) {
       return res.status(200).json({ received: true });
     }
 
+    // ¿Qué se compró? El pack de loops se reconoce por la metadata del Payment Link
+    // (product = loops) o por su ID (LOOPS_PAYMENT_LINK_ID en Vercel).
+    // Cualquier otra compra sigue mandando el correo del curso, como siempre.
+    const isLoops =
+      session.metadata?.product === 'loops' ||
+      (process.env.LOOPS_PAYMENT_LINK_ID && session.payment_link === process.env.LOOPS_PAYMENT_LINK_ID);
+
+    const email = isLoops
+      ? {
+          from:    'Clara Luna <loops@claraluna.online>',
+          subject: 'Tu Piano & Keys Loop Pack está listo 🎹✨',
+          html:    buildLoopsEmailHTML(customerName),
+        }
+      : {
+          from:    'Clara Luna Piano Academy <cursos@claraluna.online>',
+          subject: '¡Tus materiales de piano están aquí! 🎹',
+          html:    buildEmailHTML(customerName),
+        };
+
     try {
       await resend.emails.send({
-        from:    'Clara Luna Piano Academy <cursos@claraluna.online>',
-        bcc:     'claritapianoartist@gmail.com',
+        ...email,
+        bcc:      'claritapianoartist@gmail.com',
         reply_to: 'claritapianoartist@gmail.com',
-        to:      customerEmail,
-        subject: '¡Tus materiales de piano están aquí! 🎹',
-        html:    buildEmailHTML(customerName),
+        to:       customerEmail,
       });
-      console.log(`Email sent to ${customerEmail}`);
+      console.log(`Email (${isLoops ? 'loops' : 'curso'}) sent to ${customerEmail}`);
     } catch (emailErr) {
       console.error('Email send error:', emailErr);
     }
@@ -198,6 +215,77 @@ function buildEmailHTML(name) {
             <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.25);font-family:Arial,sans-serif;letter-spacing:0.05em;">
               © 2026 Clara Luna Piano Academy · claritapianoartist@gmail.com
             </p>
+          </td>
+        </tr>
+
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+
+// ─────────────────────────────────────────────
+// Piano & Keys Loop Pack
+// El link del ZIP vive en Vercel como LOOPS_DRIVE_URL (se cambia sin tocar código)
+// ─────────────────────────────────────────────
+function buildLoopsEmailHTML(name) {
+  const firstName = (name || '').split(' ')[0] || 'productor';
+  const zipUrl = process.env.LOOPS_DRIVE_URL || 'https://drive.google.com/';
+  return `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Piano &amp; Keys Loop Pack · Clara Luna</title>
+</head>
+<body style="margin:0;padding:0;background:#ECE4E6;font-family:'Courier New',monospace;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#ECE4E6;padding:40px 16px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;">
+
+        <tr>
+          <td style="background:#FF1A8C;background-image:linear-gradient(120deg,#6A00F4 0%,#B10DC9 45%,#FF1A8C 100%);padding:44px 40px;">
+            <p style="margin:0 0 10px;font-size:11px;letter-spacing:0.3em;text-transform:uppercase;color:rgba(255,255,255,0.8);">By Clara Luna</p>
+            <h1 style="margin:0;font-size:34px;line-height:1.05;font-weight:700;color:#ffffff;font-family:'Courier New',monospace;letter-spacing:0.02em;">PIANO &amp; KEYS<br>LOOP PACK</h1>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:44px 40px;">
+            <h2 style="margin:0 0 20px;font-size:22px;font-weight:700;color:#1A0B2E;font-family:Arial,sans-serif;line-height:1.3;">
+              ¡Hola, ${firstName}! Tus loops ya están aquí.
+            </h2>
+            <p style="margin:0 0 28px;font-size:15px;line-height:1.7;color:#4A3F55;font-family:Arial,sans-serif;">
+              Gracias por tu compra. Descarga el ZIP con los 40 loops en WAV (piano acústico, electric piano, pads y keys) y arrástralos directo a tu DAW.
+            </p>
+
+            <table cellpadding="0" cellspacing="0"><tr><td style="background:#6A00F4;">
+              <a href="${zipUrl}" style="display:inline-block;padding:16px 34px;font-size:13px;letter-spacing:0.15em;text-transform:uppercase;color:#ffffff;text-decoration:none;font-family:'Courier New',monospace;font-weight:700;">
+                Descargar el pack (ZIP) →
+              </a>
+            </td></tr></table>
+
+            <div style="margin:36px 0 0;padding:18px 20px;background:#F6F0FF;border-left:3px solid #FF1A8C;">
+              <p style="margin:0;font-size:13px;line-height:1.7;color:#4A3F55;font-family:Arial,sans-serif;">
+                <strong style="color:#1A0B2E;">Royalty-free:</strong> puedes usar los loops en tus propias producciones y lanzamientos sin pagar regalías. Lo que no se permite es revender o redistribuir los loops tal cual, solos o dentro de otro pack.
+              </p>
+            </div>
+
+            <p style="margin:28px 0 0;font-size:13px;line-height:1.7;color:#4A3F55;font-family:Arial,sans-serif;">
+              Te recomiendo descargar el ZIP a tu computadora y guardar este correo. Si hiciste algo con los loops, me encantaría escucharlo: responde a este correo o escríbeme a
+              <a href="mailto:claritapianoartist@gmail.com" style="color:#B10DC9;">claritapianoartist@gmail.com</a>
+            </p>
+
+            <p style="margin:36px 0 0;font-size:16px;color:#1A0B2E;font-family:'Courier New',monospace;font-weight:700;">— Clara Luna</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="background:#1A0B2E;padding:22px 40px;text-align:center;">
+            <p style="margin:0;font-size:11px;color:rgba(255,255,255,0.4);font-family:Arial,sans-serif;">© 2026 Clara Luna · Piano &amp; Keys Loop Pack</p>
           </td>
         </tr>
 
