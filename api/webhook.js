@@ -85,6 +85,30 @@ module.exports.default = async function handler(req, res) {
     } catch (emailErr) {
       console.error('Email send error:', emailErr);
     }
+
+    // Aviso interno para Clara: venta + fuente, en un correo aparte.
+    // La copia BCC es el mismo correo del cliente, por eso este aviso va separado
+    // y no toca el correo que recibe quien compra ni la lógica de loops.
+    try {
+      const fuente = session.client_reference_id || 'sin fuente';
+      const monto = (session.amount_total / 100) + ' ' + (session.currency || '').toUpperCase();
+      await resend.emails.send({
+        from:    email.from,
+        to:      'claritapianoartist@gmail.com',
+        subject: `Venta ${isLoops ? 'loops' : 'curso'} — ${monto} — ${fuente}`.substring(0, 120),
+        text: [
+          `Nueva venta de ${isLoops ? 'loops' : 'curso'}`,
+          `Cliente: ${customerName} <${customerEmail}>`,
+          `Monto: ${monto}`,
+          `Fuente: ${fuente}`,
+          `Fecha: ${new Date(session.created * 1000).toISOString()}`,
+          `Sesión: ${session.id}`,
+        ].join('\n'),
+      });
+      console.log('Internal sale notice sent:', fuente);
+    } catch (noticeErr) {
+      console.error('Internal notice error:', noticeErr);
+    }
   }
 
   return res.status(200).json({ received: true });
