@@ -46,6 +46,9 @@ module.exports.default = async function handler(req, res) {
     const session = event.data.object;
     const customerEmail = session.customer_details?.email;
     const customerName  = session.customer_details?.name || 'estudiante';
+    if (session.client_reference_id) {
+      console.log("Attribution:", session.client_reference_id, "| email:", customerEmail);
+    }
 
     if (!customerEmail) {
       console.error('No email found in session');
